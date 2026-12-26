@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Sky</title>
+  <style>
+    :root {
+      --bg-top: #050816;
+      --bg-bottom: #111b3a;
+      --card: rgba(15, 23, 42, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #fbbf24;
+      --error: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg-bottom) 45%, var(--bg-top) 100%);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .sky {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 15% 20%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 35% 70%, #e2e8f0, transparent),
+        radial-gradient(2px 2px at 75% 25%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 85% 65%, #fde68a, transparent),
+        radial-gradient(1px 1px at 55% 40%, #cbd5e1, transparent);
+      opacity: 0.75;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .hidden { display: none; }
+
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    p { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.7);
+      color: var(--text);
+      font-size: 1.2rem;
+      text-align: center;
+      letter-spacing: 0.35em;
+      margin-bottom: 12px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .error {
+      color: var(--error);
+      min-height: 24px;
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+
+    .stars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .star-btn {
+      padding: 14px 6px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 1.35rem;
+    }
+
+    .star-btn.lit {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .message-box {
+      min-height: 110px;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      font-size: 1.05rem;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="sky"></div>
+
+  <section class="card" id="lockScreen">
+    <h1>Digital Sky</h1>
+    <p>اكتب الباسورد عشان تفتح السما والنجوم.</p>
+    <input id="passInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+    <button id="unlockBtn" type="button">فتح</button>
+    <div class="error" id="errorMsg"></div>
+  </section>
+
+  <section class="card hidden" id="skyScreen">
+    <h1>8 نجوم</h1>
+    <p id="counterText">اضغط على النجوم بالترتيب: 0 / 8</p>
+    <div class="stars" id="starsGrid"></div>
+    <div class="message-box" id="messageBox">اختار أول نجمة تبدأ بيها.</div>
+  </section>
+
+  <script>
+    const PASSCODE = "0802";
+    const MESSAGES = [
+      "الرسالة 1: أول نجمة بتنور عشان تفكرك إن وجودك فارق.",
+      "الرسالة 2: حتى في أبعد ليلة، في حاجة حلوة مستنياك.",
+      "الرسالة 3: ضحكتك أهدى من أي سكون.",
+      "الرسالة 4: كل تفصيلة صغيرة بينا ليها معنى.",
+      "الرسالة 5: المسافات عمرها ما قللت اللي جوايا.",
+      "الرسالة 6: نص الطريق عدى، والنور بيزيد.",
+      "الرسالة 7: فاضلة نجمة واحدة والرسالة الأخيرة تفتح.",
+      "الرسالة 8: مهما الدنيا لفت، هتفضل/هتفضلي دايمًا في السما بتاعتي."
+    ];
+
+    const lockScreen = document.getElementById("lockScreen");
+    const skyScreen = document.getElementById("skyScreen");
+    const passInput = document.getElementById("passInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const starsGrid = document.getElementById("starsGrid");
+    const messageBox = document.getElementById("messageBox");
+    const counterText = document.getElementById("counterText");
+
+    const opened = new Set();
+
+    function checkPass() {
+      if (passInput.value.trim() === PASSCODE) {
+        errorMsg.textContent = "";
+        lockScreen.classList.add("hidden");
+        skyScreen.classList.remove("hidden");
+      } else {
+        errorMsg.textContent = "الباسورد غلط، جرّب تاني.";
+      }
+    }
+
+    unlockBtn.addEventListener("click", checkPass);
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPass();
+    });
+
+    MESSAGES.forEach((msg, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "star-btn";
+      btn.textContent = "☆";
+      btn.setAttribute("aria-label", `نجمة ${index + 1}`);
+      btn.addEventListener("click", () => {
+        opened.add(index);
+        btn.classList.add("lit");
+        btn.textContent = "★";
+        counterText.textContent = `النجوم المفتوحة: ${opened.size} / ${MESSAGES.length}`;
+        messageBox.textContent = msg;
+      });
+      starsGrid.appendChild(btn);
+    });
+  </script>
+</body>
+</html>
